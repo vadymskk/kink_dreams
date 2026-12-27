@@ -10,7 +10,8 @@
       diakuiu: "Дякую, що радуєш мене",
       reshta: "Якщо на щось не назбирається, гроші підуть на інше бажання зі списку.",
       grn: n => n.replace(/\B(?=(\d{3})+$)/g, "\u00a0") + "\u00a0грн",
-      jar: je => `Для цих бажань одна банка${je ? `, у ній уже <b>${je}</b>` : ""}. Додай назву подарунка в коментарі до переказу.`,
+      jar: je => `Для цих бажань одна банка${je ? `, у ній уже <b>${je}</b>` : ""}. Додай назву подарунка в коментарі до переказу, і сума біля нього з’явиться трохи згодом.`,
+      diaka: n => `<b>+${n} уже в банці, дякую!</b> Тут сума з’явиться трохи згодом.`,
       skynutys: "Порадувати", sam: "Домовитись <br>у Telegram", inshyi: "Інший спосіб <br>у Telegram",
       povno: "Назбирали, купую", mahazyn: "магазин",
       msgPodaruvaty: (n, c) => `Привіт, Віко! Хочу подарувати тобі «${n}» (${c}). Підкажи, куди відправити або як ще можна скинутись?`,
@@ -27,7 +28,8 @@
       diakuiu: "Thank you for spoiling me",
       reshta: "If a gift doesn't get fully funded, the money goes to another wish on this list.",
       grn: n => n.replace(/\B(?=(\d{3})+$)/g, ",") + "\u00a0UAH",
-      jar: je => `One shared monobank jar for all these gifts${je ? `, <b>${je}</b> in it so far` : ""}. Include the gift name in your transfer comment.`,
+      jar: je => `One shared monobank jar for all these gifts${je ? `, <b>${je}</b> in it so far` : ""}. Include the gift name in your transfer comment, and the amount will show up next to it a little later.`,
+      diaka: n => `<b>+${n} is in the jar, thank you!</b> It will show up here a little later.`,
       skynutys: "Treat me", sam: "Arrange <br>via Telegram", inshyi: "Ask on Telegram",
       povno: "Funded, buying it", mahazyn: "shop",
       msgPodaruvaty: (n, c) => `Hi Victoria! I'd like to gift you “${n}” (${c}). Where should I send it, or how else can I chip in?`,
@@ -53,12 +55,19 @@
   const druk = g => ORIGINALS.includes(g.id);   // книги й гра: оригінальне фото на графітовому фоні
   const foto = g => `<img src="img/${druk(g) ? "" : "noir/"}${g.foto}.webp" alt="" loading="lazy">`;
 
+  // Дрібниці: банка спільна, тому людині, яка щойно скинулась, одразу кажемо, що гроші дійшли.
+  // Напис бачить тільки вона, доки ми не впишемо суму в config.js, але не довше трьох діб.
+  let vnesok = null;   // { id, bulo: скільки було в банці, ruchna: сума в config.js, t: коли, skilky: скільки додалось }
+  const zapamiatai = () => { try { localStorage.setItem("vishlist-vnesok", JSON.stringify(vnesok)); } catch {} };
+  const diaka = g => vnesok?.skilky > 0 && vnesok.id === g.id && vnesok.ruchna === Z[g.id] && Date.now() - vnesok.t < 2592e5
+    ? `<p class="diaka" role="status">${T.diaka(grn(vnesok.skilky))}</p>` : "";
+
   // Сума, залишок і смуга. Поки зібрано 0, показуємо тільки ціну, а смуга лишається порожньою
   function zbir(g) {
     const je = zibrano(g.id), chastka = je / g.tsina, ua = mova === "ua";
     const lyshylos = chastka >= .6 && chastka < 1 ? `<span class="rem">${ua ? "Ще " : ""}${grn(g.tsina - je)}${ua ? "" : " to go"}</span>` : "";
     return `<p class="sum"><span>${je ? `<b>${chyslo(je)}</b> / ${grn(g.tsina)}` : `<b>${grn(g.tsina)}</b>`}</span>${lyshylos}</p>
-      <div class="bar"><i style="width:${Math.min(100, chastka * 100)}%"></i></div>`;
+      <div class="bar"><i style="width:${Math.min(100, chastka * 100)}%"></i></div>${diaka(g)}`;
   }
 
   // Дві кнопки або статус
@@ -86,13 +95,29 @@
     </article>`;
   }
 
-  // Прийшла сума з банки: міняємо тільки цифри й кнопки цієї картки, щоб сторінка не блимала
-  function onovy(id) {
-    if (id === "dribnytsi") return jar();
-    const g = MRII.find(g => g.id === id), e = document.querySelector(`[data-id="${id}"]`);
-    if (!g || !e || podarovane(g)) return;
+  // Що зараз на сторінці: true або зібрана сума для кожного подарунка й спільної банки
+  const stan = () => Object.fromEntries([...MRII, ...DRIBNYTSI, { id: "dribnytsi" }].map(g => [g.id, podarovane(g) || zibrano(g.id)]));
+
+  // Після нових даних міняємо тільки те, що справді змінилось, щоб сторінка не блимала
+  function pokazhy(stare) {
+    const nove = stan(), zmina = Object.keys(nove).filter(id => nove[id] !== stare[id]);
+    if (zmina.some(id => nove[id] === true || stare[id] === true)) return maliuj();
+    zmina.forEach(id => onovy(id, stare[id]));
+  }
+
+  function onovy(id, stare) {
+    const rukh = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const blysk = b => rukh && b?.animate?.([{ color: "#F85159" }, { color: "#F85159", offset: .4 }, { color: "#FBF8F6" }], 2000);
+    if (id === "dribnytsi") { jar(); return blysk($("jar").querySelector("b")); }
+    const g = [...MRII, ...DRIBNYTSI].find(g => g.id === id), e = document.querySelector(`.gift[data-id="${id}"]`);
+    if (!g || !e) return;
     e.querySelector(".zbir").innerHTML = zbir(g);
-    const d = e.querySelector(".do"); d.className = "do" + odyn(g); d.innerHTML = dii(g, id);
+    const i = e.querySelector(".bar i");   // смуга росте від попередньої суми
+    i.style.animation = "none";
+    if (rukh) i.animate?.([{ width: Math.min(100, stare / g.tsina * 100) + "%" }, { width: i.style.width }], { duration: 900, easing: "ease-out" });
+    blysk(e.querySelector(".sum b"));
+    const d = e.querySelector(".do"), klas = "do" + odyn(g);
+    if (d.className !== klas) { d.className = klas; d.innerHTML = dii(g, MRII.includes(g) ? id : "dribnytsi"); }
   }
 
   function jar() {
@@ -164,35 +189,91 @@
     maliuj();
   }));
 
-  // Суми з mono: банки питаємо по черзі, бо часті запити mono відхиляє; відповідь пам'ятаємо 5 хвилин
+  // Свіжі дані. Збережені суми показуємо одразу, а свіжі питаємо при кожному відкритті сторінки,
+  // коли людина повернулась на вкладку і далі кожні 30 секунд. Банку, на яку щойно натиснули, - кожні 5 секунд.
   const pauza = ms => new Promise(r => setTimeout(r, ms));
-  async function banky() {
-    let kesh = {};
-    try { kesh = JSON.parse(localStorage.getItem("vishlist-sumy")) || {}; } catch {}
-    for (const id in kesh) if (id in BANKY) suma[id] = kesh[id].s;
-    maliuj();
-    for (const id in BANKY) {
-      if (Z[id] !== "auto" || kesh[id] && Date.now() - kesh[id].t < 3e5) continue;
-      for (let sproba = 0; sproba < 5; sproba++) {
-        try {
-          const r = await fetch("https://api.monobank.ua/bank/jar/" + BANKY[id].id);
-          if (r.ok) {
-            suma[id] = (await r.json()).amount / 100;
-            kesh[id] = { s: suma[id], t: Date.now() };
-            try { localStorage.setItem("vishlist-sumy", JSON.stringify(kesh)); } catch {}
-            onovy(id);
-            break;
+  const zapyt = async (url, cache) => {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 1e4);
+    try { return await fetch(url, { cache, signal: c.signal }); } finally { clearTimeout(t); }
+  };
+  let kesh = {}, zaniato = false, ostannie = 0, tyshaDo = 0;
+  let nedavnia = null, natysnuto = 0, chastoDo = 0;
+
+  async function banka(id) {
+    for (let sproba = 0; sproba < 3; sproba++) {
+      try {
+        const r = await zapyt("https://api.monobank.ua/bank/jar/" + BANKY[id].id, "no-store");
+        if (r.ok) {
+          const s = (await r.json()).amount / 100, stare = stan();
+          if (!Number.isFinite(s)) return;
+          suma[id] = s;
+          if (id === "dribnytsi" && vnesok && !vnesok.skilky && s > vnesok.bulo && Date.now() - vnesok.t < 18e5) {
+            vnesok.skilky = s - vnesok.bulo;
+            zapamiatai();
+            const e = document.querySelector(`.gift[data-id="${vnesok.id}"] .zbir`), g = DRIBNYTSI.find(g => g.id === vnesok.id);
+            if (e && g) e.innerHTML = zbir(g);
           }
-          if (r.status !== 429) break;
-        } catch { break; }
-        await pauza(3000);
-      }
-      await pauza(250);
+          kesh[id] = { s };
+          try { localStorage.setItem("vishlist-sumy", JSON.stringify(kesh)); } catch {}
+          return pokazhy(stare);
+        }
+        if (r.status !== 429) return;
+      } catch { return; }
+      await pauza(3000);
     }
+    tyshaDo = Date.now() + 6e4;   // mono просить не частити: хвилину не питаємо
   }
+
+  // config.js браузер пам'ятає до 10 хвилин, тому перевіряємо, чи не змінились суми, вписані вручну
+  async function config() {
+    try {
+      const r = await zapyt("config.js", "no-cache");
+      if (!r.ok) return;
+      const novyi = new Function(await r.text() + "\nreturn ZIBRANO")(), stare = stan();
+      for (const k in Z) delete Z[k];
+      Object.assign(Z, novyi);
+      for (const id in BANKY) Z[id] ??= "auto";
+      pokazhy(stare);
+    } catch {}
+  }
+
+  async function takt() {
+    const t = Date.now(), vse = t - ostannie >= 3e4;
+    if (document.hidden || zaniato || !vse && !(nedavnia && t < chastoDo)) return;
+    zaniato = true;
+    if (vse) { ostannie = t; await config(); }
+    const spysok = vse ? Object.keys(BANKY).sort((a, b) => (b === nedavnia) - (a === nedavnia)) : [nedavnia];
+    for (const id of spysok) if (Z[id] === "auto" && Date.now() >= tyshaDo) { await banka(id); await pauza(250); }
+    zaniato = false;
+  }
+
+  function povernulys() {
+    if (document.hidden) return;
+    ostannie = 0;
+    if (Date.now() - natysnuto < 18e5) chastoDo = Date.now() + 12e4;
+    takt();
+  }
+
+  document.addEventListener("click", e => {
+    const b = e.target.closest(".btn:not(.alt)");
+    if (!b) return;
+    const id = b.closest(".gift").dataset.id;
+    nedavnia = id in BANKY ? id : "dribnytsi";
+    natysnuto = Date.now();
+    if (nedavnia === "dribnytsi" && "dribnytsi" in suma) { vnesok = { id, bulo: suma.dribnytsi, ruchna: Z[id], t: natysnuto }; zapamiatai(); }
+    chastoDo = natysnuto + 12e4;
+  });
+  document.addEventListener("visibilitychange", povernulys);
+  addEventListener("pageshow", e => e.persisted && povernulys());
+
+  try { vnesok = JSON.parse(localStorage.getItem("vishlist-vnesok")); } catch {}
+  try { kesh = JSON.parse(localStorage.getItem("vishlist-sumy")) || {}; } catch {}
+  for (const id in kesh) if (id in BANKY && Number.isFinite(kesh[id]?.s)) suma[id] = kesh[id].s;
+  maliuj();
+  takt();
+  setInterval(takt, 5000);
 
   $("foto").srcset = `${SVIATO.fotoMala} 900w, ${SVIATO.foto} 1480w`;
   $("foto").sizes = "(min-width: 820px) 820px, 100vw";
   $("foto").src = SVIATO.foto;
-  banky();
 }

@@ -69,6 +69,8 @@ h3{font-size:clamp(18px,4.8cqw,24px);font-weight:700;line-height:1.22;letter-spa
 .rem{font-size:13px;color:#F3D4CC}
 .bar{height:4.5px;margin-top:6px;background:var(--line)}
 .bar i{display:block;height:100%;background:var(--bar);transform-origin:left;animation:rise .65s ease-out}
+.diaka{margin-top:10px;font-size:14px;line-height:1.45;color:var(--soft);text-wrap:pretty}
+.diaka b{font-weight:600;color:var(--ink)}
 @keyframes rise{from{transform:scaleX(0)}}
 
 /* кнопки: рамка, між ними 8 px, заливка тільки при наведенні */
