@@ -45,6 +45,20 @@ const MRII = [
 ];
 
 const DRIBNYTSI = [
+  // kolory: одна річ у кількох кольорах, людина вибирає на картці
+  { id: "mayka", ua: "Сет: майка + міні-юбка", en: "Tank top + mini skirt set", tsina: 2080, foto: "set-bilyi",
+    kolory: [
+      { ua: "білий", en: "white", foto: "set-bilyi",
+        de: [["майка", "https://www.wavevast.store/uk/catalog/cross-back-tank-top-white", "tank top"], ["юбка", "https://www.wavevast.store/uk/catalog/mini-skirt-white", "skirt"]] },
+      { ua: "коричневий", en: "brown", foto: "set-korychnevyi",
+        de: [["майка", "https://www.wavevast.store/uk/catalog/cross-back-tank-top-chocolate", "tank top"], ["юбка", "https://www.wavevast.store/uk/catalog/mini-skirt-chocolate", "skirt"]] },
+    ] },
+  { id: "sport", ua: "Спортивний сет: шорти + майка", en: "Sporty set: shorts + tank top", tsina: 2200, foto: "sport",
+    de: [["майка", "https://www.wavevast.store/uk/catalog/top-white-red", "tank top"], ["шорти", "https://www.wavevast.store/uk/catalog/shorts-white-red", "shorts"]] },
+  { id: "kolie", ua: "Комплект: кольє та сережки", en: "Necklace and earrings set", tsina: 2940, foto: "kolie",
+    de: [["lamari.jewelry", "https://lamari.jewelry/products/komplekt:-kolie-ta-serezhki-u-chornomu-kolori"]] },
+  { id: "suknia", ua: "Бордова сукня Ochi", en: "Ochi burgundy dress", tsina: 5185, foto: "suknia",
+    de: [["ochiest2022.com", "https://www.ochiest2022.com/product/dress-mesh-bordo/"]] },
   { id: "versal", ua: "Намисто «Версаль»", en: "Versailles necklace", tsina: 559, foto: "versal",
     de: [["jes.com.ua", "https://jes.com.ua/products/namsitoversal"]] },
   { id: "breasts", ua: "Еротична фотокнига з цицечками", en: "The Little Big Book of Breasts", tsina: 870, foto: "breasts",
@@ -73,6 +87,10 @@ const DRIBNYTSI = [
 const FAVORITES = [];
 // Підписи Віки: [українською, англійською]
 const NOTES = {
+  mayka: ["Білий чи коричневий? Я вибрати не можу, тож вирішуй ти.", "White or brown? I can’t choose, so it’s up to you."],
+  sport: ["До абонемента в зал якраз бракує гарної форми.", "A gym membership deserves a cute outfit to go with it."],
+  kolie: ["Чорні сердечка на шиї й у вушках. Червоне кольє в мене вже є, тепер хочу чорне.", "Little black hearts for my neck and ears. I already have a red necklace, now I want a black one."],
+  suknia: ["Бордова, з вирізами й прозорими рукавами. Уже уявляю, як вона на мені сидить.", "Burgundy, with cut-outs and sheer sleeves. I can already picture it on me."],
   topMini: ["Дивлюсь на цей комплект уже два роки. Готова носити його всюди.", "I’ve been looking at this set for two years. I’d wear it absolutely everywhere."],
   imani: ["Він просто топ, особливо пірсинг на трусиках. Тому, хто подарує, подякую особисто.", "It’s just perfect, especially the piercing on the panties. Whoever gifts it gets a personal thank-you."],
   spidnytsia: ["Колись побачила таку в одному відео, і все. Відтоді мрію про свою.", "I once saw a skirt like this in a video, and that was it. I’ve been dreaming of my own ever since."],
@@ -92,6 +110,14 @@ const NOTES = {
 // Коли подарунок уже подарували: коротка назва для галереї, заголовок подяки, сама подяка.
 // Подяку видно, поки подарований один подарунок. Від двох і більше показуємо галерею.
 const PODIAKY = {
+  suknia: { ua: ["Бордова сукня", "Дякую за сукню!", "Вона така гарна, що тепер потрібен привід вийти з дому. Або й без приводу."],
+    en: ["Burgundy dress", "Thank you for the dress!", "It’s so beautiful that I need a reason to go out. Or no reason at all."] },
+  mayka: { ua: ["Майка + міні-юбка", "Дякую за сет!", "Уже надягла й кручусь перед дзеркалом. Сидить так, ніби на мене шили."],
+    en: ["Top + mini skirt", "Thank you for the set!", "I’m already wearing it and spinning in front of the mirror. It fits like it was made for me."] },
+  sport: { ua: ["Спортивний сет", "Дякую за спортивний сет!", "Тепер є в чому йти до залу. Відмовки офіційно скінчились."],
+    en: ["Sporty set", "Thank you for the sporty set!", "Now I have something to wear to the gym. Officially out of excuses."] },
+  kolie: { ua: ["Кольє та сережки", "Дякую за прикраси!", "Чорні сердечка вже на мені. Знімати не планую."],
+    en: ["Necklace and earrings", "Thank you for the jewellery!", "The little black hearts are already on me. I’m not planning to take them off."] },
   topMini: { ua: ["Топ і юбка", "Дякую за комплект мрії!", "Два роки я на нього дивилась, а тепер він мій. Готуюсь носити його всюди."],
     en: ["Top and skirt", "Thank you for my dream set!", "Two years of staring at it, and now it’s mine. I’m going to wear it everywhere."] },
   imani: { ua: ["Сет Imani", "Дякую за Imani!", "Стою перед дзеркалом і усміхаюсь. Він ще кращий, ніж я уявляла."],

@@ -8,6 +8,7 @@
       ask: "Запитати про PayPal у Telegram ↗︎", ending: "Обіймаю, Віка",
       mrii: "Великі мрії", dribnytsi: "Приємні дрібниці",
       diakuiu: "Дякую, що радуєш мене",
+      kolir: "На вибір:",
       reshta: "Якщо на щось не назбирається, гроші підуть на інше бажання зі списку.",
       grn: n => n.replace(/\B(?=(\d{3})+$)/g, "\u00a0") + "\u00a0грн",
       jar: je => `Для цих бажань одна банка${je ? `, у ній уже <b>${je}</b>` : ""}. Додай назву подарунка в коментарі до переказу, і сума біля нього з’явиться трохи згодом.`,
@@ -26,6 +27,7 @@
       ask: "Ask me about PayPal on Telegram ↗︎", ending: "With love, Victoria",
       mrii: "Big dreams", dribnytsi: "Little pleasures",
       diakuiu: "Thank you for spoiling me",
+      kolir: "Your choice:",
       reshta: "If a gift doesn't get fully funded, the money goes to another wish on this list.",
       grn: n => n.replace(/\B(?=(\d{3})+$)/g, ",") + "\u00a0UAH",
       jar: je => `One shared monobank jar for all these gifts${je ? `, <b>${je}</b> in it so far` : ""}. Include the gift name in your transfer comment, and the amount will show up next to it a little later.`,
@@ -45,6 +47,8 @@
   const out = 'target="_blank" rel="noopener"';
   const tg = text => `https://t.me/${TELEGRAM}?text=${encodeURIComponent(text.replace(/\u00a0/g, " "))}`;
   const suma = {};   // те, що прийшло з банок
+  const usi = [...MRII, ...DRIBNYTSI];
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   let mova = "ua", T = TEKSTY.ua;
 
   const grn = n => T.grn(String(Math.round(n)));
@@ -52,7 +56,11 @@
   const zibrano = id => typeof Z[id] === "number" ? Z[id] : suma[id] || 0;
 
   const podarovane = g => Z[g.id] === true;
+  const skhovane = g => Z[g.id] === false;   // false: подарунка на сторінці немає взагалі
   const druk = g => ORIGINALS.includes(g.id);   // книги й гра: оригінальне фото на графітовому фоні
+  // Річ у кількох кольорах: який вибрали на картці
+  const vybir = {};
+  const kolir = g => g.kolory?.[vybir[g.id] || 0];
   const foto = g => `<img src="img/${druk(g) ? "" : "noir/"}${g.foto}.webp" alt="" loading="lazy">`;
 
   // Дрібниці: банка спільна, тому людині, яка щойно скинулась, одразу кажемо, що гроші дійшли.
@@ -73,7 +81,7 @@
   // Дві кнопки або статус
   function dii(g, banka) {
     if (zibrano(g.id) >= g.tsina) return `<p class="stan">${T.povno}</p>`;
-    const nazva = g[mova];
+    const nazva = g[mova] + (kolir(g) ? ` (${kolir(g)[mova]})` : "");
     const [msg, napys] = g.tilkyHroshi ? [T.msgInshyi(nazva), T.inshyi] : [T.msgPodaruvaty(nazva, grn(g.tsina)), T.sam];
     return `<a class="btn" aria-label="${T.skynutys}: ${nazva}, mono" href="${BANKY[banka].link}" ${out}>${T.skynutys}</a><a class="btn alt" href="${tg(msg)}" ${out}>${napys}</a>`;
   }
@@ -81,14 +89,16 @@
   const odyn = g => zibrano(g.id) >= g.tsina ? " odyn" : "";
 
   function riadok(g, banka) {
-    const ua = mova === "ua", nazva = g[mova];
-    const de = g.de.map(([n, u, en]) => `<a href="${u}" ${out}>${!ua && en || n}</a>`).join("");
+    const ua = mova === "ua", nazva = g[mova], pidpys = NOTES[g.id]?.[ua ? 0 : 1];
+    const kramnytsi = kolir(g)?.de || g.de, de = kramnytsi.map(([n, u, en]) => `<a href="${u}" ${out}>${!ua && en || n}</a>`).join("");
+    const kolory = g.kolory ? `<div class="kolir" role="group" aria-label="${T.kolir}"><span>${T.kolir}</span>${g.kolory.map((k, i) => `<button type="button" data-kolir="${i}" aria-pressed="${k === kolir(g)}">${k[mova]}</button>`).join("")}</div>` : "";
+    const foty = g.kolory ? g.kolory.map(k => foto(k).replace("<img", `<img${k === kolir(g) ? "" : ' class="inshyi"'}`)).join("") : foto(g);
     const mark = FAVORITES.includes(g.id) && !odyn(g) ? `<img class="fav" src="img/kiss.webp" alt="${ua ? "Дуже хочу" : "A favourite"}">` : "";
     return `<article class="gift" data-id="${g.id}">
-      <a class="pic${druk(g) ? " print" : ""}" href="${g.de[0][1]}" ${out} aria-label="${nazva}, ${T.mahazyn}">${foto(g)}${mark}</a>
+      <a class="pic${druk(g) ? " print" : ""}" href="${kramnytsi[0][1]}" ${out} aria-label="${nazva}, ${T.mahazyn}">${foty}${mark}</a>
       <div class="sprava">
         <div class="top"><h3>${nazva}</h3><div class="shops">${de}</div></div>
-        <p class="note">${NOTES[g.id]?.[ua ? 0 : 1] || ""}</p>
+        ${pidpys ? `<p class="note">${esc(pidpys)}</p>` : ""}${kolory}
         <div class="zbir">${zbir(g)}</div>
       </div>
       <div class="do${odyn(g)}">${dii(g, banka)}</div>
@@ -96,12 +106,12 @@
   }
 
   // Що зараз на сторінці: true або зібрана сума для кожного подарунка й спільної банки
-  const stan = () => Object.fromEntries([...MRII, ...DRIBNYTSI, { id: "dribnytsi" }].map(g => [g.id, podarovane(g) || zibrano(g.id)]));
+  const stan = () => Object.fromEntries([...MRII, ...DRIBNYTSI, { id: "dribnytsi" }].map(g => [g.id, podarovane(g) || (skhovane(g) ? "skhovane" : zibrano(g.id))]));
 
   // Після нових даних міняємо тільки те, що справді змінилось, щоб сторінка не блимала
   function pokazhy(stare) {
     const nove = stan(), zmina = Object.keys(nove).filter(id => nove[id] !== stare[id]);
-    if (zmina.some(id => nove[id] === true || stare[id] === true)) return maliuj();
+    if (zmina.some(id => typeof nove[id] !== "number" || typeof stare[id] !== "number")) return maliuj();
     zmina.forEach(id => onovy(id, stare[id]));
   }
 
@@ -109,7 +119,7 @@
     const rukh = !matchMedia("(prefers-reduced-motion: reduce)").matches;
     const blysk = b => rukh && b?.animate?.([{ color: "#F85159" }, { color: "#F85159", offset: .4 }, { color: "#FBF8F6" }], 2000);
     if (id === "dribnytsi") { jar(); return blysk($("jar").querySelector("b")); }
-    const g = [...MRII, ...DRIBNYTSI].find(g => g.id === id), e = document.querySelector(`.gift[data-id="${id}"]`);
+    const g = usi.find(g => g.id === id), e = document.querySelector(`.gift[data-id="${id}"]`);
     if (!g || !e) return;
     e.querySelector(".zbir").innerHTML = zbir(g);
     const i = e.querySelector(".bar i");   // смуга росте від попередньої суми
@@ -124,6 +134,15 @@
     const je = zibrano("dribnytsi");
     $("jar").innerHTML = T.jar(je ? grn(je) : "");
   }
+
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-kolir]");
+    if (!b) return;
+    const k = b.closest(".gift"), id = k.dataset.id;
+    vybir[id] = +b.dataset.kolir;
+    k.outerHTML = riadok(usi.find(g => g.id === id), id in BANKY ? id : "dribnytsi");
+    document.querySelector(`.gift[data-id="${id}"] [data-kolir="${vybir[id]}"]`).focus({ preventScroll: true });
+  });
 
   // Кінець сторінки. 0 подарованих - тільки загальна подяка, 1 - фото і подяка саме за нього, 2 і більше - галерея
   const VYDNO = 6;
@@ -167,7 +186,7 @@
     $("tekst").textContent = SVIATO[mova].tekst;
     $("foto").alt = mova === "ua" ? "Віка біля ялинки й каміна" : "Victoria by the Christmas tree and fireplace";
     $("ppTop").href = $("paypal").href = tg(T.msgPaypal);
-    const zdiisneni = [...MRII, ...DRIBNYTSI].filter(podarovane), dali = spysok => spysok.filter(g => !podarovane(g));
+    const zdiisneni = usi.filter(podarovane), dali = spysok => spysok.filter(g => !podarovane(g) && !skhovane(g));
     $("mrii").innerHTML = dali(MRII).map(g => riadok(g, g.id)).join("");
     $("dribnytsi").innerHTML = dali(DRIBNYTSI).map(g => riadok(g, "dribnytsi")).join("");
     podarunky(zdiisneni);
@@ -224,16 +243,77 @@
     tyshaDo = Date.now() + 6e4;   // mono просить не частити: хвилину не питаємо
   }
 
+  // Google Таблиця: читаємо через <script>, бо звичайний запит Google з чужих сайтів пускає не завжди
+  const TAB = l => (String(l || "").match(/\/d\/([\w-]{20,})/) || [])[1] || "";
+  const posylannia = () => typeof TABLYTSIA === "undefined" ? "" : TABLYTSIA;
+  let tabId = TAB(posylannia()), tab = null;   // tab: { id: { stan, tsina, ua, en } }
+  let osnova = { ...Z };                       // значення з config.js
+  const BAZA = Object.fromEntries(usi.map(g => [g.id, { tsina: g.tsina, note: NOTES[g.id] }]));
+
+  let lichylnyk = 0;
+  const zvidtam = id => new Promise((ok, ni) => {
+    const s = document.createElement("script"), imia = "vishlistTablytsia" + ++lichylnyk;
+    const kinets = (f, d) => { clearTimeout(t); window[imia] = () => {}; s.remove(); f(d); };
+    const t = setTimeout(() => kinets(ni), 8000);
+    window[imia] = d => kinets(d?.table ? ok : ni, d?.table);
+    s.onerror = () => kinets(ni);
+    s.onload = () => setTimeout(() => kinets(ni), 0);
+    s.src = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?headers=1&tqx=responseHandler:${imia}&_=${Date.now()}`;
+    document.head.append(s);
+  });
+
+  const nerozryvni = t => t.replace(/(^|[\s(«])([А-Яа-яіїєґІЇЄҐ]{1,2}) /g, "$1$2\u00a0");
+  function rozbir({ cols, rows }) {
+    const n = cols.map(c => (c.label || "").trim().toLowerCase()), de = (...p) => n.findIndex(x => p.some(y => x.startsWith(y)));
+    const kod = de("код"), stat = de("статус"), zib = de("зібрано"), tsi = de("ціна"), en = de("підпис англ"), ua = n.findIndex((x, i) => x.startsWith("підпис") && i !== en);
+    if (kod < 0 || stat < 0) throw 0;
+    const r = {}, v = (row, i) => i < 0 ? null : row.c?.[i]?.v ?? null, tekst = x => String(x ?? "").trim();
+    for (const row of rows) {
+      const id = tekst(v(row, kod)), g = usi.find(g => g.id === id);
+      if (!g) continue;
+      const s = tekst(v(row, stat)).toLowerCase(), je = v(row, zib), ts = v(row, tsi);
+      r[id] = {
+        stan: s.startsWith("подар") ? true : s.startsWith("схов") ? false : typeof je === "number" ? je : MRII.includes(g) ? "auto" : 0,
+        tsina: typeof ts === "number" && ts > 0 ? ts : 0,
+        ua: ua < 0 ? null : nerozryvni(tekst(v(row, ua))), en: en < 0 ? null : tekst(v(row, en)),
+      };
+    }
+    if (!Object.keys(r).length) throw 0;
+    return r;
+  }
+
+  // Складаємо докупи: спершу config.js, зверху те, що в таблиці
+  function sklasty() {
+    const stare = stan(), vyhliad = () => JSON.stringify(usi.map(g => [g.tsina, NOTES[g.id]])), bulo = vyhliad();
+    for (const k in Z) delete Z[k];
+    Object.assign(Z, osnova);
+    for (const id in BANKY) Z[id] ??= "auto";
+    for (const g of usi) {
+      const r = tab?.[g.id], b = BAZA[g.id];
+      if (r) Z[g.id] = r.stan;
+      g.tsina = r?.tsina || b.tsina;
+      NOTES[g.id] = [r?.ua ?? b.note?.[0] ?? "", r?.en ?? b.note?.[1] ?? ""];
+    }
+    return bulo !== vyhliad() ? maliuj : () => pokazhy(stare);
+  }
+
+  async function tablytsia() {
+    if (!tabId) return;
+    try {
+      tab = rozbir(await zvidtam(tabId));
+      try { localStorage.setItem("vishlist-tablytsia", JSON.stringify({ tabId, tab })); } catch {}
+      return true;
+    } catch { console.warn("Віш-ліст: таблиця не відповіла. Перевір посилання в config.js і доступ «Усі, хто має посилання»."); }
+  }
+
   // config.js браузер пам'ятає до 10 хвилин, тому перевіряємо, чи не змінились суми, вписані вручну
   async function config() {
     try {
       const r = await zapyt("config.js", "no-cache");
       if (!r.ok) return;
-      const novyi = new Function(await r.text() + "\nreturn ZIBRANO")(), stare = stan();
-      for (const k in Z) delete Z[k];
-      Object.assign(Z, novyi);
-      for (const id in BANKY) Z[id] ??= "auto";
-      pokazhy(stare);
+      const [novyi, tabl] = new Function(await r.text() + "\nreturn [ZIBRANO, typeof TABLYTSIA === 'undefined' ? '' : TABLYTSIA]")();
+      osnova = { ...novyi };
+      if (TAB(tabl) !== tabId) { tabId = TAB(tabl); tab = null; }
     } catch {}
   }
 
@@ -241,7 +321,7 @@
     const t = Date.now(), vse = t - ostannie >= 3e4;
     if (document.hidden || zaniato || !vse && !(nedavnia && t < chastoDo)) return;
     zaniato = true;
-    if (vse) { ostannie = t; await config(); }
+    if (vse) { ostannie = t; await config(); await tablytsia(); sklasty()(); }
     const spysok = vse ? Object.keys(BANKY).sort((a, b) => (b === nedavnia) - (a === nedavnia)) : [nedavnia];
     for (const id of spysok) if (Z[id] === "auto" && Date.now() >= tyshaDo) { await banka(id); await pauza(250); }
     zaniato = false;
@@ -269,9 +349,15 @@
   try { vnesok = JSON.parse(localStorage.getItem("vishlist-vnesok")); } catch {}
   try { kesh = JSON.parse(localStorage.getItem("vishlist-sumy")) || {}; } catch {}
   for (const id in kesh) if (id in BANKY && Number.isFinite(kesh[id]?.s)) suma[id] = kesh[id].s;
-  maliuj();
-  takt();
-  setInterval(takt, 5000);
+  try { const k = JSON.parse(localStorage.getItem("vishlist-tablytsia")); if (tabId && k?.tabId === tabId) tab = k.tab; } catch {}
+  (async () => {
+    // перший захід: до півтори секунди чекаємо на таблицю, щоб картки не перестрибували
+    if (tabId && !tab) await Promise.race([tablytsia(), pauza(1500)]);
+    sklasty();
+    maliuj();
+    takt();
+    setInterval(takt, 5000);
+  })();
 
   $("foto").srcset = `${SVIATO.fotoMala} 900w, ${SVIATO.foto} 1480w`;
   $("foto").sizes = "(min-width: 820px) 820px, 100vw";
