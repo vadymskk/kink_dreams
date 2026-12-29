@@ -31,12 +31,12 @@ const ZIBRANO = {
   breasts:    0,       // Еротична фотокнига з цицечками: 870 грн
   redCrystal: true,       // Кольє Red Crystal: 1 150 грн
   nudes:      true,       // Еротична фотокнига 1000 Nudes: 1 160 грн
-  piala:      true,       // Чайна піала: 1 299 грн
+  piala:      false,       // Чайна піала: 1 299 грн
   main:       0,       // Парфуми Main: 1 800 грн
   hra:        false,       // Карткова гра «Пізнай мене глибше»: 2 275 грн
   shiatsu:    true,       // Парфуми з феромонами Shiatsu: 2 499 грн
-  maistry:    true,       // Книга «Життя та вчення Майстрів Далекого Сходу»: 3 000 грн
-  passion:    0,       // Парфуми Story of Passion: 3 490 грн
+  maistry:    false,       // Книга «Життя та вчення Майстрів Далекого Сходу»: 3 000 грн
+  passion:    true,       // Парфуми Story of Passion: 3 490 грн
   bilyzna:    true,       // Латексна білизна: 4 570 грн
 
 };
