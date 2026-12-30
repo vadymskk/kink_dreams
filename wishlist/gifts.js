@@ -45,6 +45,14 @@ const MRII = [
 ];
 
 const DRIBNYTSI = [
+  { id: "kofta", ua: "Бордова кроп-кофта", en: "Burgundy crop top", tsina: 1080, foto: "kofta",
+    de: [["exolook.com", "https://exolook.com/product/krop-kofta-twist-z-vidkrytoyu-liniyeyu-plechej-bordo/"]] },
+  { id: "losyny", ua: "Бордові лосини", en: "Burgundy leggings", tsina: 1341, foto: "losyny",
+    de: [["exolook.com", "https://exolook.com/product/losyny-exo-z-vysokoyu-posadkoyu-ta-dekoratyvnym-ozdoblennyam-bordo/"]] },
+  { id: "dezodorant", ua: "Бальзам-дезодорант", en: "Natural deodorant balm", tsina: 700, foto: "dezodorant",
+    de: [["ptashkinsad.com", "https://ptashkinsad.com/the-deodorant-balm-litseia-palmaroza/"]] },
+  { id: "knyhy", ua: "Набір книг «Суть усього»", en: "“Just Love” book set", tsina: 765, foto: "knyhy",
+    de: [["bhaktimarga.org.ua", "https://bhaktimarga.org.ua/nabir-zapytannya-ta-vidpovidi-kopyrovat"]] },
   // kolory: одна річ у кількох кольорах, людина вибирає на картці
   { id: "mayka", ua: "Сет: майка + міні-юбка", en: "Tank top + mini skirt set", tsina: 2080, foto: "set-bilyi",
     kolory: [
@@ -87,6 +95,10 @@ const DRIBNYTSI = [
 const FAVORITES = [];
 // Підписи Віки: [українською, англійською]
 const NOTES = {
+  kofta: ["І для залу, і просто так ходити. Відкриті плечі додаються.", "For the gym or just for going out. Bare shoulders included."],
+  losyny: ["Щоб до кофти був повний комплект. Хоча я їй і без лосин застосування знайду 👀", "To complete the set with the crop top. Though I’d find a use for it without them too 👀"],
+  dezodorant: ["Натуральний. Я затестила пробники, і цей мені дуже зайшов. Тепер хочу великий.", "All natural. I tried the samples and really fell for this one. Now I want the full size."],
+  knyhy: ["Для духовного розвитку, бо не тілом єдиним. Здається, там я знайду відповіді, які шукаю.", "For the soul, because it’s not all about the body. I feel the answers I’m looking for are in there."],
   mayka: ["Білий чи коричневий? Я вибрати не можу, тож вирішуй ти.", "White or brown? I can’t choose, so it’s up to you."],
   sport: ["До абонемента в зал якраз бракує гарної форми.", "A gym membership deserves a cute outfit to go with it."],
   kolie: ["Чорні сердечка на шиї й у вушках. Червоне кольє в мене вже є, тепер хочу чорне.", "Little black hearts for my neck and ears. I already have a red necklace, now I want a black one."],
@@ -94,7 +106,7 @@ const NOTES = {
   topMini: ["Дивлюсь на цей комплект уже два роки. Готова носити його всюди.", "I’ve been looking at this set for two years. I’d wear it absolutely everywhere."],
   imani: ["Він просто топ, особливо пірсинг на трусиках. Тому, хто подарує, подякую особисто.", "It’s just perfect, especially the piercing on the panties. Whoever gifts it gets a personal thank-you."],
   spidnytsia: ["Колись побачила таку в одному відео, і все. Відтоді мрію про свою.", "I once saw a skirt like this in a video, and that was it. I’ve been dreaming of my own ever since."],
-  abonement: ["Хочеш бачити мою дупу? Треба ж мені її десь качати.", "Want to see my booty? I need somewhere to work on it."],
+  abonement: ["Щоб у мене було здорове й гарне тіло, яким я потім радуватиму вас.", "For a healthy, beautiful body that I can keep making you happy with."],
   versal: ["Хочу порадувати внутрішню дівчинку. Прикраси мені подобаються рідко, а це намисто дуже.", "A little treat for my inner girl. I rarely fall for jewellery, but I love this one."],
   breasts: ["Збираю колекцію еротичних фотокниг. Цієї в ній ще немає.", "I’m building a collection of erotic photo books. This one is still missing."],
   redCrystal: ["У мене немає жодного червоного кольє. Тому так, хочу.", "I don’t own a single red necklace. So yes, I want it."],
@@ -110,6 +122,14 @@ const NOTES = {
 // Коли подарунок уже подарували: коротка назва для галереї, заголовок подяки, сама подяка.
 // Подяку видно, поки подарований один подарунок. Від двох і більше показуємо галерею.
 const PODIAKY = {
+  kofta: { ua: ["Бордова кофта", "Дякую за кофту!", "Думала берегти її для залу. Не вийшло, ходжу в ній усюди."],
+    en: ["Burgundy crop top", "Thank you for the crop top!", "I meant to save it for the gym. That didn’t work, I wear it everywhere."] },
+  losyny: { ua: ["Бордові лосини", "Дякую за лосини!", "Сіли ідеально. Тепер чекаю на тренування, а не вигадую, як його пропустити."],
+    en: ["Burgundy leggings", "Thank you for the leggings!", "A perfect fit. Now I look forward to training instead of finding ways to skip it."] },
+  dezodorant: { ua: ["Бальзам-дезодорант", "Дякую за дезодорант!", "Пробники скінчились дуже вчасно. Тепер у мене великий, і пахну я так, як хотіла."],
+    en: ["Deodorant balm", "Thank you for the deodorant!", "My samples ran out just in time. Now I have the big one and smell exactly how I wanted."] },
+  knyhy: { ua: ["Книги «Суть усього»", "Дякую за книги!", "Чай, тиша й три томи попереду. Іду шукати свої відповіді."],
+    en: ["“Just Love” books", "Thank you for the books!", "Tea, silence and three volumes ahead of me. Off to find my answers."] },
   suknia: { ua: ["Бордова сукня", "Дякую за сукню!", "Вона така гарна, що тепер потрібен привід вийти з дому. Або й без приводу."],
     en: ["Burgundy dress", "Thank you for the dress!", "It’s so beautiful that I need a reason to go out. Or no reason at all."] },
   mayka: { ua: ["Майка + міні-юбка", "Дякую за сет!", "Уже надягла й кручусь перед дзеркалом. Сидить так, ніби на мене шили."],
