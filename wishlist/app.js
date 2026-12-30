@@ -147,19 +147,21 @@
   // Кінець сторінки. 0 подарованих - тільки загальна подяка, 1 - фото і подяка саме за нього, 2 і більше - галерея
   const VYDNO = 6;
   let vsi = false;
+  // Подароване теж веде в магазин: картинка й назва - те саме посилання, що було на картці
+  const kramnytsia = g => (kolir(g)?.de || g.de)[0][1];
   function podarunky(spysok) {
-    const n = spysok.length, pic = g => `<div class="pic${druk(g) ? " print" : ""}">${foto(g)}</div>`;
+    const n = spysok.length, pic = (g, dod) => `<a class="pic${druk(g) ? " print" : ""}" href="${kramnytsia(g)}" ${out} ${dod}>${foto(g)}</a>`;
     document.querySelector(".page").dataset.podarovano = n > 1 ? "kilka" : n;
     $("done").hidden = !n;
     if (!n) return;
     if (n === 1) {
       const g = spysok[0], [, dyakuyu, slova] = PODIAKY[g.id][mova];
-      $("done").innerHTML = `<div class="odyn-dar" data-id="${g.id}">${pic(g)}
+      $("done").innerHTML = `<div class="odyn-dar" data-id="${g.id}">${pic(g, `aria-label="${g[mova]}, ${T.mahazyn}"`)}
         <div class="slova"><h2>${dyakuyu}</h2><p>${slova}</p><p class="sign">${T.ending}</p><img class="pomada" src="img/kiss.webp" alt="" width="520" height="450"></div></div>`;
       return;
     }
     $("done").innerHTML = `<h2>${SVIATO[mova].podarovani}</h2>
-      <div class="halereia" id="halereia">${spysok.map((g, i) => `<figure data-id="${g.id}"${i >= VYDNO && !vsi ? " hidden" : ""}>${pic(g)}<figcaption>${PODIAKY[g.id][mova][0]}</figcaption></figure>`).join("")}</div>
+      <div class="halereia" id="halereia">${spysok.map((g, i) => `<figure data-id="${g.id}"${i >= VYDNO && !vsi ? " hidden" : ""}>${pic(g, 'tabindex="-1" aria-hidden="true"')}<figcaption><a href="${kramnytsia(g)}" ${out}>${PODIAKY[g.id][mova][0]}</a></figcaption></figure>`).join("")}</div>
       ${n > VYDNO ? `<button type="button" class="vsi" aria-controls="halereia" aria-expanded="${vsi}">${vsi ? T.zhornuty : T.vsi}</button>` : ""}`;
   }
   $("done").addEventListener("click", e => {
